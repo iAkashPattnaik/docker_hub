@@ -58,7 +58,7 @@ export function Navbar() {
           )}
         </button>
         <a
-          href="https://github.com"
+          href="https://github.com/iAkashPattnaik/docker_hub"
           target="_blank"
           rel="noreferrer"
           className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2 text-sm font-medium"
