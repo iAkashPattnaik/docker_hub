@@ -1,0 +1,1655 @@
+{
+  "$schema": "https://dockerhub-cheatsheet.dev/schema/v1.json",
+  "meta": {
+    "version": "1.0.0",
+    "lastUpdated": "2025-01-15",
+    "source": "https://docs.docker.com/engine/reference/builder/",
+    "totalInstructions": 18,
+    "description": "Complete reference of all Dockerfile instructions with parameters, examples, and metadata"
+  },
+  "instructions": [
+    {
+      "id": "from",
+      "name": "FROM",
+      "summary": "Sets the base image for the build",
+      "description": "Initializes a new build stage and sets the base image for subsequent instructions. Every valid Dockerfile must start with a FROM instruction (except ARG which can precede it). A Dockerfile can have multiple FROM instructions for multi-stage builds.",
+      "deprecated": false,
+      "mustBeFirst": true,
+      "syntax": [
+        "FROM [--platform=<platform>] <image>[:<tag>] [AS <name>]",
+        "FROM [--platform=<platform>] <image>[@<digest>] [AS <name>]"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "parameters": [
+        {
+          "name": "--platform",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "allowedValues": ["linux/amd64", "linux/arm64", "linux/arm/v7", "windows/amd64"],
+          "description": "Specifies the target platform for multi-platform builds (e.g., linux/amd64, linux/arm64)"
+        },
+        {
+          "name": "image",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Name of the base image from Docker Hub or any registry (e.g., ubuntu, node, python)"
+        },
+        {
+          "name": ":tag",
+          "type": "string",
+          "required": false,
+          "default": "latest",
+          "allowedValues": null,
+          "description": "Pins a specific image version. Defaults to 'latest' if omitted"
+        },
+        {
+          "name": "@digest",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Pins to an exact image content digest (SHA256). Immutable reference — unaffected by tag changes"
+        },
+        {
+          "name": "AS <name>",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Assigns a name to the build stage, allowing it to be referenced in COPY --from or targeted with docker build --target"
+        }
+      ],
+      "examples": [
+        {
+          "id": "from-basic",
+          "title": "Basic usage",
+          "description": "Pull latest Ubuntu image",
+          "code": "FROM ubuntu"
+        },
+        {
+          "id": "from-tagged",
+          "title": "With version tag",
+          "description": "Pin to a specific Ubuntu version",
+          "code": "FROM ubuntu:22.04"
+        },
+        {
+          "id": "from-digest",
+          "title": "With digest (immutable)",
+          "description": "Pin to an exact image digest that never changes",
+          "code": "FROM ubuntu@sha256:45b23dee08af5e43a7fea6c4cf9c25ccf269ee113168c19722f87876677c5cb2"
+        },
+        {
+          "id": "from-platform",
+          "title": "Multi-platform build",
+          "description": "Target a specific CPU architecture",
+          "code": "FROM --platform=linux/arm64 node:20-alpine"
+        },
+        {
+          "id": "from-named-stage",
+          "title": "Named stage for multi-stage build",
+          "description": "Name this stage 'builder' to copy from it later",
+          "code": "FROM node:20-alpine AS builder"
+        },
+        {
+          "id": "from-scratch",
+          "title": "Scratch base",
+          "description": "Empty base image for statically compiled binaries",
+          "code": "FROM scratch"
+        },
+        {
+          "id": "from-multistage",
+          "title": "Multi-stage build",
+          "description": "Full example using two stages",
+          "code": "FROM golang:1.22-alpine AS builder\nWORKDIR /build\nCOPY . .\nRUN go build -o myapp .\n\nFROM scratch AS final\nCOPY --from=builder /build/myapp /myapp\nENTRYPOINT [\"/myapp\"]"
+        }
+      ],
+      "relatedInstructions": ["ARG", "COPY", "WORKDIR"],
+      "tags": ["base", "stage", "multi-stage", "fundamental"],
+      "category": "base"
+    },
+    {
+      "id": "arg",
+      "name": "ARG",
+      "summary": "Defines a build-time variable",
+      "description": "Defines a variable that can be passed at build-time using docker build --build-arg. ARG values are NOT persisted in the final image (unlike ENV). ARG is the only instruction that may appear before FROM. Predefined ARGs (HTTP_PROXY, TARGETPLATFORM, etc.) are available without declaration.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "ARG <name>[=<default>]"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": false,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "--build-arg"
+      },
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Name of the build argument. Referenced as $name or ${name} in subsequent instructions"
+        },
+        {
+          "name": "=<default>",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Default value used when the argument is not passed at build time"
+        }
+      ],
+      "predefinedArgs": [
+        { "name": "HTTP_PROXY", "description": "HTTP proxy URL" },
+        { "name": "HTTPS_PROXY", "description": "HTTPS proxy URL" },
+        { "name": "FTP_PROXY", "description": "FTP proxy URL" },
+        { "name": "NO_PROXY", "description": "Comma-separated list of hosts to bypass proxy" },
+        { "name": "TARGETPLATFORM", "description": "Platform of the build result (e.g., linux/amd64)" },
+        { "name": "TARGETOS", "description": "OS component of TARGETPLATFORM (e.g., linux)" },
+        { "name": "TARGETARCH", "description": "Architecture component of TARGETPLATFORM (e.g., amd64)" },
+        { "name": "TARGETVARIANT", "description": "Variant component of TARGETPLATFORM (e.g., v7)" },
+        { "name": "BUILDPLATFORM", "description": "Platform of the machine performing the build" },
+        { "name": "BUILDOS", "description": "OS of the build machine" },
+        { "name": "BUILDARCH", "description": "Architecture of the build machine" }
+      ],
+      "examples": [
+        {
+          "id": "arg-before-from",
+          "title": "ARG before FROM",
+          "description": "Only ARG can precede FROM — use to parameterize the base image version",
+          "code": "ARG VERSION=22.04\nFROM ubuntu:${VERSION}"
+        },
+        {
+          "id": "arg-no-default",
+          "title": "Required build argument",
+          "description": "No default — must be passed with --build-arg or the build will warn",
+          "code": "ARG APP_ENV"
+        },
+        {
+          "id": "arg-with-default",
+          "title": "With default value",
+          "description": "Falls back to '20' if --build-arg NODE_VERSION is not provided",
+          "code": "ARG NODE_VERSION=20\nARG BUILD_DATE=\"unknown\"\nARG APP_VERSION=1.0.0"
+        },
+        {
+          "id": "arg-in-run",
+          "title": "Used inside RUN",
+          "description": "Use ARG to avoid prompts during package installation",
+          "code": "ARG DEBIAN_FRONTEND=noninteractive\nRUN apt-get install -y tzdata"
+        },
+        {
+          "id": "arg-rescope",
+          "title": "Re-declare after FROM",
+          "description": "ARG declared before FROM must be re-declared after FROM to be in scope for build instructions",
+          "code": "ARG VERSION=22.04\nFROM ubuntu:${VERSION}\nARG VERSION\nRUN echo \"Building version: $VERSION\""
+        },
+        {
+          "id": "arg-override",
+          "title": "Override at build time",
+          "description": "Pass a different value than the default using --build-arg",
+          "code": "# docker build --build-arg NODE_VERSION=18 --build-arg APP_ENV=staging ."
+        }
+      ],
+      "relatedInstructions": ["ENV", "FROM", "LABEL"],
+      "tags": ["build-time", "variable", "parameterize", "configuration"],
+      "category": "variable"
+    },
+    {
+      "id": "env",
+      "name": "ENV",
+      "summary": "Sets persistent environment variables",
+      "description": "Sets environment variables that persist into the running container and are available during subsequent build steps. ENV variables are baked into the image and inherited by all child processes. They can be overridden at runtime with docker run -e. Use ARG instead for build-only variables.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "ENV <key>=<value> ...",
+        "ENV <key> <value>  # deprecated single-value form"
+      ],
+      "layer": {
+        "createsLayer": true,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "-e / --env / --env-file"
+      },
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Environment variable name. Convention is UPPER_SNAKE_CASE"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Value to assign. Supports variable substitution with $VAR or ${VAR}. Wrap in quotes if value contains spaces"
+        }
+      ],
+      "examples": [
+        {
+          "id": "env-single",
+          "title": "Single variable",
+          "description": "Set one environment variable",
+          "code": "ENV APP_HOME=/app"
+        },
+        {
+          "id": "env-multiple",
+          "title": "Multiple variables (preferred)",
+          "description": "Set multiple variables in one instruction — creates only one layer",
+          "code": "ENV NODE_ENV=production \\\n    PORT=3000 \\\n    LOG_LEVEL=info \\\n    APP_VERSION=2.1.0"
+        },
+        {
+          "id": "env-path",
+          "title": "Extend PATH",
+          "description": "Prepend a directory to the existing PATH",
+          "code": "ENV PATH=\"/usr/local/go/bin:${PATH}\"\nENV GOPATH=/go"
+        },
+        {
+          "id": "env-substitution",
+          "title": "Variable substitution",
+          "description": "Reference one ENV variable in another",
+          "code": "ENV BASE_DIR=/opt/app\nENV DATA_DIR=${BASE_DIR}/data\nENV LOG_DIR=${BASE_DIR}/logs"
+        },
+        {
+          "id": "env-app-config",
+          "title": "Application configuration",
+          "description": "Common pattern for configuring a web application",
+          "code": "ENV DB_HOST=localhost \\\n    DB_PORT=5432 \\\n    DB_NAME=myapp \\\n    REDIS_URL=redis://localhost:6379"
+        }
+      ],
+      "relatedInstructions": ["ARG", "RUN", "CMD"],
+      "tags": ["environment", "variable", "persistent", "configuration", "runtime"],
+      "category": "variable"
+    },
+    {
+      "id": "label",
+      "name": "LABEL",
+      "summary": "Adds metadata to an image",
+      "description": "Adds key-value metadata to an image. Labels are viewable via 'docker inspect' and used by tooling for documentation, filtering, and automation. Use reverse-DNS notation for keys. Follows the OCI Image Spec annotation keys.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "LABEL <key>=<value> [<key>=<value> ...]"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "parameters": [
+        {
+          "name": "key",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Label key. Use reverse-DNS namespace (e.g., com.example.version) or OCI standard keys"
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Label value. Quote values containing spaces"
+        }
+      ],
+      "ociStandardKeys": [
+        { "key": "org.opencontainers.image.title", "description": "Human-readable name of the image" },
+        { "key": "org.opencontainers.image.description", "description": "Human-readable description of the image" },
+        { "key": "org.opencontainers.image.version", "description": "Version of the packaged software" },
+        { "key": "org.opencontainers.image.authors", "description": "Contact details of the image maintainers" },
+        { "key": "org.opencontainers.image.url", "description": "URL to find more information on the image" },
+        { "key": "org.opencontainers.image.source", "description": "URL to the source code of the image" },
+        { "key": "org.opencontainers.image.created", "description": "Date and time the image was built (ISO 8601)" },
+        { "key": "org.opencontainers.image.revision", "description": "Source control revision identifier" },
+        { "key": "org.opencontainers.image.licenses", "description": "SPDX license expression (e.g., MIT, Apache-2.0)" }
+      ],
+      "examples": [
+        {
+          "id": "label-single",
+          "title": "Single label",
+          "description": "Add a maintainer label",
+          "code": "LABEL maintainer=\"devops@example.com\""
+        },
+        {
+          "id": "label-oci",
+          "title": "OCI standard labels",
+          "description": "Full set of OCI Image Spec annotations (single layer — recommended)",
+          "code": "LABEL org.opencontainers.image.title=\"My App\" \\\n      org.opencontainers.image.description=\"Production web application\" \\\n      org.opencontainers.image.version=\"1.4.2\" \\\n      org.opencontainers.image.authors=\"Alice <alice@example.com>\" \\\n      org.opencontainers.image.url=\"https://example.com\" \\\n      org.opencontainers.image.source=\"https://github.com/example/myapp\" \\\n      org.opencontainers.image.licenses=\"MIT\""
+        },
+        {
+          "id": "label-custom",
+          "title": "Custom namespace labels",
+          "description": "Use reverse-DNS namespace for custom labels",
+          "code": "LABEL com.example.build-date=\"2024-01-15\" \\\n      com.example.git-commit=\"abc1234\" \\\n      com.example.team=\"platform\""
+        },
+        {
+          "id": "label-dynamic",
+          "title": "Dynamic labels from ARG",
+          "description": "Inject build-time values (e.g., git SHA, date) into image metadata",
+          "code": "ARG BUILD_DATE\nARG GIT_COMMIT\nLABEL build-date=$BUILD_DATE \\\n      git-commit=$GIT_COMMIT"
+        }
+      ],
+      "relatedInstructions": ["ARG", "MAINTAINER"],
+      "tags": ["metadata", "annotation", "documentation", "OCI", "inspect"],
+      "category": "metadata"
+    },
+    {
+      "id": "run",
+      "name": "RUN",
+      "summary": "Executes commands during build",
+      "description": "Executes commands in a new layer on top of the current image and commits the result. Used for installing packages, building code, and configuring the environment. Each RUN creates a new image layer — chain commands with && to minimize layers. Supports BuildKit mount options for caching, secrets, and SSH.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "RUN <command>                           # shell form",
+        "RUN [\"executable\", \"param1\", \"param2\"] # exec form",
+        "RUN --mount=<options> <command>         # with BuildKit mounts"
+      ],
+      "layer": {
+        "createsLayer": true,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "forms": [
+        {
+          "name": "shell",
+          "syntax": "RUN <command>",
+          "description": "Runs via /bin/sh -c on Linux (cmd /S /C on Windows). Supports shell features: pipes, &&, globbing, variable expansion. This is the most commonly used form."
+        },
+        {
+          "name": "exec",
+          "syntax": "RUN [\"executable\", \"arg1\", \"arg2\"]",
+          "description": "Runs the executable directly without a shell. No shell processing — use when the shell doesn't exist (e.g., scratch images) or to avoid shell escaping issues."
+        }
+      ],
+      "parameters": [
+        {
+          "name": "--mount=type=cache",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Mount a persistent cache directory (e.g., package manager caches). Dramatically speeds up repeated builds by reusing downloaded packages"
+        },
+        {
+          "name": "--mount=type=secret",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Mount a secret file at build time without baking it into any image layer. Use for API keys, .npmrc, pip credentials"
+        },
+        {
+          "name": "--mount=type=ssh",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Forward the host SSH agent into the build step for cloning private git repositories"
+        },
+        {
+          "name": "--mount=type=bind",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Bind-mount files from the build context or another stage without copying them"
+        },
+        {
+          "name": "--mount=type=tmpfs",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Mount a tmpfs volume. Files written here are never stored in any image layer"
+        },
+        {
+          "name": "--network=none",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": "default",
+          "allowedValues": ["none", "host", "default"],
+          "description": "Control network access during this RUN step. 'none' disables all network, 'host' uses host network"
+        }
+      ],
+      "examples": [
+        {
+          "id": "run-apt",
+          "title": "Install apt packages (best practice)",
+          "description": "Update, install, and clean up in one layer",
+          "code": "RUN apt-get update && apt-get install -y \\\n    curl \\\n    git \\\n    vim \\\n    && rm -rf /var/lib/apt/lists/*"
+        },
+        {
+          "id": "run-exec",
+          "title": "Exec form",
+          "description": "Run a binary directly without a shell",
+          "code": "RUN [\"/bin/bash\", \"-c\", \"echo hello\"]"
+        },
+        {
+          "id": "run-apk",
+          "title": "Alpine package install",
+          "description": "Install packages on Alpine Linux",
+          "code": "RUN apk add --no-cache curl bash git"
+        },
+        {
+          "id": "run-cache-mount",
+          "title": "BuildKit cache mount",
+          "description": "Cache apt downloads across builds",
+          "code": "RUN --mount=type=cache,target=/var/cache/apt \\\n    apt-get update && apt-get install -y curl"
+        },
+        {
+          "id": "run-secret-mount",
+          "title": "BuildKit secret mount",
+          "description": "Use a secret file without storing it in the image",
+          "code": "RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \\\n    npm install\n# Build with: docker build --secret id=npmrc,src=$HOME/.npmrc ."
+        },
+        {
+          "id": "run-ssh-mount",
+          "title": "BuildKit SSH mount",
+          "description": "Clone a private git repo using the host SSH agent",
+          "code": "RUN --mount=type=ssh \\\n    git clone git@github.com:private/repo.git\n# Build with: docker build --ssh default ."
+        },
+        {
+          "id": "run-pip",
+          "title": "Python packages",
+          "description": "Install Python dependencies",
+          "code": "RUN pip install --no-cache-dir \\\n    flask==3.0.0 \\\n    gunicorn==21.2.0 \\\n    psycopg2-binary==2.9.9"
+        },
+        {
+          "id": "run-npm",
+          "title": "Node.js packages",
+          "description": "Install production Node.js dependencies",
+          "code": "RUN npm ci --only=production"
+        },
+        {
+          "id": "run-create-user",
+          "title": "Create system user",
+          "description": "Create a non-root user for running the application",
+          "code": "RUN groupadd -r appgroup && useradd -r -g appgroup appuser \\\n    && mkdir -p /app/data \\\n    && chown -R appuser:appgroup /app"
+        },
+        {
+          "id": "run-heredoc",
+          "title": "Heredoc syntax (BuildKit 1.4+)",
+          "description": "Multi-line commands without backslash continuation",
+          "code": "RUN <<EOF\n    apt-get update\n    apt-get install -y curl git\n    rm -rf /var/lib/apt/lists/*\nEOF"
+        }
+      ],
+      "relatedInstructions": ["SHELL", "ENV", "ARG", "COPY"],
+      "tags": ["execute", "layer", "install", "build", "buildkit", "cache"],
+      "category": "execution"
+    },
+    {
+      "id": "copy",
+      "name": "COPY",
+      "summary": "Copies files from build context into the image",
+      "description": "Copies files or directories from the build context (or from a named build stage) into the container filesystem. Preferred over ADD for all file copying tasks. Supports wildcards, ownership flags, and BuildKit's --link for better caching.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "COPY [OPTIONS] <src>... <dest>",
+        "COPY [OPTIONS] [\"<src>\",... \"<dest>\"]  # for paths with whitespace"
+      ],
+      "layer": {
+        "createsLayer": true,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "parameters": [
+        {
+          "name": "--from=<name|index>",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Copy files from a named build stage or stage index (0-based) instead of the build context. Also supports external image names"
+        },
+        {
+          "name": "--chown=<user>:<group>",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": false,
+          "default": "root:root",
+          "allowedValues": null,
+          "description": "Set ownership of copied files. Linux only. Accepts username/groupname or UID/GID"
+        },
+        {
+          "name": "--chmod=<permissions>",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Set file permissions on copied files (e.g., 755, 644)"
+        },
+        {
+          "name": "--link",
+          "type": "boolean",
+          "required": false,
+          "buildkitOnly": true,
+          "default": false,
+          "allowedValues": null,
+          "description": "Use linked layer — copied files become an independent layer. Better cache hit rates when base image changes"
+        },
+        {
+          "name": "--exclude=<pattern>",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Exclude files matching a glob pattern from being copied"
+        },
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Source path(s) relative to the build context. Supports wildcards: * matches any sequence, ? matches any single character"
+        },
+        {
+          "name": "dest",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Destination path inside the container. If it ends with /, treated as a directory. Absolute paths recommended"
+        }
+      ],
+      "examples": [
+        {
+          "id": "copy-single",
+          "title": "Copy a single file",
+          "description": "Copy package.json into the container",
+          "code": "COPY package.json /app/package.json"
+        },
+        {
+          "id": "copy-multiple",
+          "title": "Copy multiple files",
+          "description": "Copy multiple files into a directory (note trailing slash)",
+          "code": "COPY package.json package-lock.json /app/"
+        },
+        {
+          "id": "copy-directory",
+          "title": "Copy entire directory",
+          "description": "Copy the src/ folder into the container",
+          "code": "COPY src/ /app/src/"
+        },
+        {
+          "id": "copy-wildcard",
+          "title": "Wildcard copy",
+          "description": "Copy all JSON files or all YAML files in a subdirectory",
+          "code": "COPY *.json /app/\nCOPY config/*.yaml /app/config/"
+        },
+        {
+          "id": "copy-chown",
+          "title": "With ownership",
+          "description": "Copy all files and set owner to the node user",
+          "code": "COPY --chown=node:node . /app"
+        },
+        {
+          "id": "copy-chmod",
+          "title": "With permissions",
+          "description": "Copy a shell script and make it executable",
+          "code": "COPY --chmod=755 entrypoint.sh /usr/local/bin/entrypoint"
+        },
+        {
+          "id": "copy-from-stage",
+          "title": "From a named build stage",
+          "description": "Copy the compiled output from the 'builder' stage",
+          "code": "COPY --from=builder /app/dist /app/dist"
+        },
+        {
+          "id": "copy-from-index",
+          "title": "From stage by index",
+          "description": "Copy a compiled binary from the first build stage (index 0)",
+          "code": "COPY --from=0 /go/bin/myapp /usr/local/bin/myapp"
+        },
+        {
+          "id": "copy-from-image",
+          "title": "From an external image",
+          "description": "Copy a config file from an official image",
+          "code": "COPY --from=nginx:1.25 /etc/nginx/nginx.conf /etc/nginx/nginx.conf"
+        },
+        {
+          "id": "copy-link",
+          "title": "BuildKit linked copy",
+          "description": "Independent cached layer — base image changes don't invalidate this cache",
+          "code": "COPY --link package*.json /app/"
+        }
+      ],
+      "relatedInstructions": ["ADD", "WORKDIR", "RUN"],
+      "tags": ["file", "copy", "context", "multi-stage", "layer"],
+      "category": "filesystem"
+    },
+    {
+      "id": "add",
+      "name": "ADD",
+      "summary": "Copies files with auto-extraction and URL support",
+      "description": "Like COPY, but with two additional features: automatically extracts tar archives (.tar, .tar.gz, .tgz, .tar.bz2, .tar.xz, .tar.zst) and can fetch from HTTP/HTTPS URLs. Prefer COPY for simple file operations. Use ADD only when you need auto-extraction or git URL support (BuildKit).",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "ADD [OPTIONS] <src>... <dest>",
+        "ADD [OPTIONS] [\"<src>\",... \"<dest>\"]"
+      ],
+      "layer": {
+        "createsLayer": true,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "parameters": [
+        {
+          "name": "--chown=<user>:<group>",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": false,
+          "default": "root:root",
+          "allowedValues": null,
+          "description": "Set ownership of added files (Linux only)"
+        },
+        {
+          "name": "--chmod=<permissions>",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Set file permissions on added files"
+        },
+        {
+          "name": "--checksum=<sha256>",
+          "type": "string",
+          "required": false,
+          "buildkitOnly": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Verify SHA256 checksum of a URL download before proceeding. Recommended when fetching from URLs"
+        },
+        {
+          "name": "--keep-git-dir",
+          "type": "boolean",
+          "required": false,
+          "buildkitOnly": true,
+          "default": false,
+          "allowedValues": null,
+          "description": "Keep the .git directory when adding from a git URL"
+        },
+        {
+          "name": "--link",
+          "type": "boolean",
+          "required": false,
+          "buildkitOnly": true,
+          "default": false,
+          "allowedValues": null,
+          "description": "Use linked layer for better cache performance"
+        },
+        {
+          "name": "src",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Local path (with wildcard support), HTTP/HTTPS URL, or Git repository URL (BuildKit)"
+        },
+        {
+          "name": "dest",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Destination path in the container"
+        }
+      ],
+      "keyDifferencesFromCopy": [
+        "Automatically extracts .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz, .tar.zst archives",
+        "Supports HTTP/HTTPS URLs as source",
+        "Supports Git repository URLs (BuildKit only)",
+        "Does NOT extract .zip files",
+        "URL fetches are not cached by Docker layer cache (use RUN curl instead for caching)"
+      ],
+      "examples": [
+        {
+          "id": "add-tarball",
+          "title": "Auto-extract tar archive",
+          "description": "ADD automatically decompresses and extracts the archive",
+          "code": "ADD app.tar.gz /app/"
+        },
+        {
+          "id": "add-url-checksum",
+          "title": "From URL with checksum (recommended)",
+          "description": "Fetch a binary from URL and verify integrity",
+          "code": "ADD --checksum=sha256:abc123def456 \\\n    https://example.com/binary.tar.gz /tmp/binary.tar.gz"
+        },
+        {
+          "id": "add-chown",
+          "title": "With ownership",
+          "description": "Add files and set owner to www-data",
+          "code": "ADD --chown=www-data:www-data files/ /var/www/html/"
+        },
+        {
+          "id": "add-git",
+          "title": "Clone a git repo (BuildKit)",
+          "description": "Add from a specific git branch",
+          "code": "ADD https://github.com/user/repo.git#main /src"
+        },
+        {
+          "id": "add-nodejs-tarball",
+          "title": "Extract Node.js tarball",
+          "description": "Install Node.js from official tarball — auto-extracted",
+          "code": "ADD node-v20.0.0-linux-x64.tar.gz /usr/local/"
+        }
+      ],
+      "relatedInstructions": ["COPY", "RUN", "WORKDIR"],
+      "tags": ["file", "add", "extract", "url", "archive", "tar"],
+      "category": "filesystem"
+    },
+    {
+      "id": "workdir",
+      "name": "WORKDIR",
+      "summary": "Sets the working directory for subsequent instructions",
+      "description": "Sets the working directory for RUN, CMD, ENTRYPOINT, COPY, and ADD instructions that follow it. If the directory does not exist, it is created automatically. Always prefer WORKDIR over 'RUN cd ...' — WORKDIR is persistent across instructions.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "WORKDIR /absolute/path",
+        "WORKDIR relative/path"
+      ],
+      "layer": {
+        "createsLayer": true,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": "-w / --workdir"
+      },
+      "parameters": [
+        {
+          "name": "path",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Absolute path (recommended) or relative path. Relative paths are resolved relative to the previous WORKDIR. Supports ENV variable substitution"
+        }
+      ],
+      "examples": [
+        {
+          "id": "workdir-basic",
+          "title": "Basic usage",
+          "description": "Set working directory to /app",
+          "code": "WORKDIR /app"
+        },
+        {
+          "id": "workdir-stacked",
+          "title": "Stacked relative paths",
+          "description": "Each WORKDIR builds on the previous",
+          "code": "WORKDIR /opt\nWORKDIR app      # now at /opt/app\nWORKDIR config   # now at /opt/app/config"
+        },
+        {
+          "id": "workdir-env",
+          "title": "Using ENV variable",
+          "description": "Reference an ENV variable in the path",
+          "code": "ENV APP_HOME=/usr/src/app\nWORKDIR ${APP_HOME}"
+        },
+        {
+          "id": "workdir-node",
+          "title": "Typical Node.js pattern",
+          "description": "Install dependencies before copying application code",
+          "code": "WORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . ."
+        },
+        {
+          "id": "workdir-multistage",
+          "title": "In multi-stage builds",
+          "description": "Each stage has its own WORKDIR",
+          "code": "FROM node:20 AS builder\nWORKDIR /build\nCOPY . .\nRUN npm run build\n\nFROM nginx:alpine\nWORKDIR /usr/share/nginx/html\nCOPY --from=builder /build/dist ."
+        }
+      ],
+      "relatedInstructions": ["COPY", "RUN", "USER"],
+      "tags": ["directory", "path", "working-dir", "navigation"],
+      "category": "filesystem"
+    },
+    {
+      "id": "expose",
+      "name": "EXPOSE",
+      "summary": "Documents the ports the container listens on",
+      "description": "Documents which network port(s) the container listens on at runtime. This is purely informational — it does NOT actually publish or open the ports. Use docker run -p (specific port mapping) or -P (publish all exposed ports to random host ports) to actually publish them.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "EXPOSE <port>[/<protocol>] [<port>/<protocol>...]"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "-p / --publish / -P / --publish-all"
+      },
+      "parameters": [
+        {
+          "name": "port",
+          "type": "number",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Port number (1–65535) that the container process listens on"
+        },
+        {
+          "name": "/protocol",
+          "type": "string",
+          "required": false,
+          "default": "tcp",
+          "allowedValues": ["tcp", "udp"],
+          "description": "Transport protocol. Defaults to TCP if not specified"
+        }
+      ],
+      "commonPorts": [
+        { "port": 80, "protocol": "tcp", "service": "HTTP" },
+        { "port": 443, "protocol": "tcp", "service": "HTTPS" },
+        { "port": 3000, "protocol": "tcp", "service": "Node.js / React dev" },
+        { "port": 5000, "protocol": "tcp", "service": "Flask / Python" },
+        { "port": 8080, "protocol": "tcp", "service": "Java / Spring Boot" },
+        { "port": 8443, "protocol": "tcp", "service": "HTTPS alternate" },
+        { "port": 5432, "protocol": "tcp", "service": "PostgreSQL" },
+        { "port": 3306, "protocol": "tcp", "service": "MySQL / MariaDB" },
+        { "port": 6379, "protocol": "tcp", "service": "Redis" },
+        { "port": 27017, "protocol": "tcp", "service": "MongoDB" },
+        { "port": 9200, "protocol": "tcp", "service": "Elasticsearch HTTP" },
+        { "port": 9300, "protocol": "tcp", "service": "Elasticsearch transport" },
+        { "port": 53, "protocol": "udp", "service": "DNS" },
+        { "port": 2181, "protocol": "tcp", "service": "Zookeeper" }
+      ],
+      "examples": [
+        {
+          "id": "expose-single",
+          "title": "Single TCP port",
+          "description": "Document that the app listens on port 80",
+          "code": "EXPOSE 80"
+        },
+        {
+          "id": "expose-multiple",
+          "title": "Multiple ports",
+          "description": "Expose HTTP and HTTPS ports",
+          "code": "EXPOSE 80 443"
+        },
+        {
+          "id": "expose-udp",
+          "title": "UDP port",
+          "description": "Expose a DNS server port over UDP",
+          "code": "EXPOSE 53/udp\nEXPOSE 53/tcp"
+        },
+        {
+          "id": "expose-both-protocols",
+          "title": "Both TCP and UDP on same port",
+          "description": "Expose port 8080 for both protocols",
+          "code": "EXPOSE 8080/tcp 8080/udp"
+        },
+        {
+          "id": "expose-publish-all",
+          "title": "Publishing at runtime with -P",
+          "description": "Use -P to publish all EXPOSE'd ports to random host ports",
+          "code": "# In Dockerfile:\nEXPOSE 3000\n\n# At runtime:\n# docker run -P myapp\n# docker run -p 8080:3000 myapp"
+        }
+      ],
+      "relatedInstructions": ["CMD", "ENTRYPOINT"],
+      "tags": ["port", "network", "documentation", "publish"],
+      "category": "network"
+    },
+    {
+      "id": "cmd",
+      "name": "CMD",
+      "summary": "Sets the default command for the container",
+      "description": "Provides the default command and/or arguments that execute when running a container. Only the last CMD instruction takes effect. CMD can be entirely overridden by arguments passed to 'docker run'. When used with ENTRYPOINT, CMD provides default arguments that can be replaced at runtime.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "CMD [\"executable\", \"param1\", \"param2\"]  # exec form (preferred)",
+        "CMD [\"param1\", \"param2\"]                  # default args for ENTRYPOINT",
+        "CMD command param1 param2               # shell form"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "docker run <image> <command>"
+      },
+      "forms": [
+        {
+          "name": "exec",
+          "syntax": "CMD [\"executable\", \"arg1\", \"arg2\"]",
+          "description": "Preferred form. Runs as PID 1, receives OS signals correctly (SIGTERM for graceful shutdown). No shell processing."
+        },
+        {
+          "name": "shell",
+          "syntax": "CMD command arg1 arg2",
+          "description": "Runs via /bin/sh -c. The shell becomes PID 1, not your process — signals may not propagate correctly."
+        },
+        {
+          "name": "entrypoint-args",
+          "syntax": "CMD [\"param1\", \"param2\"]",
+          "description": "Used alongside ENTRYPOINT. Provides default arguments that can be overridden at runtime."
+        }
+      ],
+      "parameters": [
+        {
+          "name": "executable",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Command or binary to execute when the container starts"
+        },
+        {
+          "name": "params",
+          "type": "string[]",
+          "required": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Arguments passed to the executable or to ENTRYPOINT"
+        }
+      ],
+      "examples": [
+        {
+          "id": "cmd-node",
+          "title": "Start a Node.js server",
+          "description": "Exec form — recommended for proper signal handling",
+          "code": "CMD [\"node\", \"server.js\"]"
+        },
+        {
+          "id": "cmd-shell",
+          "title": "Shell form",
+          "description": "Runs via shell — useful for environment variable expansion",
+          "code": "CMD npm start"
+        },
+        {
+          "id": "cmd-with-entrypoint",
+          "title": "Default args for ENTRYPOINT",
+          "description": "CMD provides default arguments that can be replaced at runtime",
+          "code": "ENTRYPOINT [\"python\", \"app.py\"]\nCMD [\"--port\", \"5000\", \"--debug\"]"
+        },
+        {
+          "id": "cmd-nginx",
+          "title": "Start Nginx",
+          "description": "Run Nginx in the foreground (required for containers)",
+          "code": "CMD [\"nginx\", \"-g\", \"daemon off;\"]"
+        },
+        {
+          "id": "cmd-gunicorn",
+          "title": "Start Gunicorn",
+          "description": "Run Python WSGI server with 4 workers",
+          "code": "CMD [\"gunicorn\", \"--bind\", \"0.0.0.0:5000\", \"--workers\", \"4\", \"app:application\"]"
+        },
+        {
+          "id": "cmd-override",
+          "title": "Overriding at runtime",
+          "description": "docker run arguments completely replace CMD",
+          "code": "# Dockerfile CMD:\nCMD [\"python\", \"app.py\"]\n\n# Override at runtime:\n# docker run myimage python app.py --port 8080"
+        }
+      ],
+      "relatedInstructions": ["ENTRYPOINT", "RUN", "SHELL"],
+      "tags": ["command", "default", "runtime", "entrypoint", "start"],
+      "category": "execution"
+    },
+    {
+      "id": "entrypoint",
+      "name": "ENTRYPOINT",
+      "summary": "Configures the container as an executable",
+      "description": "Configures the container to run as a specific executable. Unlike CMD, ENTRYPOINT is not overridden by 'docker run' arguments — those arguments are appended to ENTRYPOINT instead. Use --entrypoint flag to override at runtime. Exec form is strongly preferred for correct signal handling.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "ENTRYPOINT [\"executable\", \"param1\", \"param2\"]  # exec form (preferred)",
+        "ENTRYPOINT command param1 param2               # shell form (ignores CMD)"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "--entrypoint"
+      },
+      "forms": [
+        {
+          "name": "exec",
+          "syntax": "ENTRYPOINT [\"executable\", \"arg1\"]",
+          "description": "Preferred. Runs as PID 1, receives signals. CMD and docker run arguments are appended."
+        },
+        {
+          "name": "shell",
+          "syntax": "ENTRYPOINT command arg1",
+          "description": "Runs via /bin/sh -c. IGNORES CMD and docker run arguments entirely. Not recommended."
+        }
+      ],
+      "interactionMatrix": {
+        "description": "How ENTRYPOINT and CMD combine",
+        "rows": [
+          { "entrypoint": "Not set", "cmd": "Not set", "result": "Error" },
+          { "entrypoint": "Not set", "cmd": "CMD [\"arg1\"]", "result": "arg1" },
+          { "entrypoint": "ENTRYPOINT [\"ep\"]", "cmd": "Not set", "result": "ep" },
+          { "entrypoint": "ENTRYPOINT [\"ep\"]", "cmd": "CMD [\"arg1\"]", "result": "ep arg1" },
+          { "entrypoint": "ENTRYPOINT [\"ep\"]", "cmd": "CMD command", "result": "ep /bin/sh -c command" },
+          { "entrypoint": "ENTRYPOINT command", "cmd": "CMD anything", "result": "/bin/sh -c command (CMD ignored)" }
+        ]
+      },
+      "examples": [
+        {
+          "id": "entrypoint-basic",
+          "title": "Basic executable",
+          "description": "Run a custom binary as the container's main process",
+          "code": "ENTRYPOINT [\"./app\"]"
+        },
+        {
+          "id": "entrypoint-python",
+          "title": "Python application",
+          "description": "Run Python unbuffered (recommended for logs)",
+          "code": "ENTRYPOINT [\"python\", \"-u\", \"main.py\"]"
+        },
+        {
+          "id": "entrypoint-cmd-args",
+          "title": "With CMD as default args",
+          "description": "CMD provides defaults; docker run arguments replace them",
+          "code": "ENTRYPOINT [\"python\", \"manage.py\"]\nCMD [\"runserver\", \"0.0.0.0:8000\"]\n# Runs: python manage.py runserver 0.0.0.0:8000\n# Override: docker run myapp migrate"
+        },
+        {
+          "id": "entrypoint-wrapper-script",
+          "title": "Wrapper script (most flexible)",
+          "description": "Use a shell script as entrypoint for setup + exec",
+          "code": "COPY entrypoint.sh /usr/local/bin/\nRUN chmod +x /usr/local/bin/entrypoint.sh\nENTRYPOINT [\"entrypoint.sh\"]\nCMD [\"start\"]"
+        },
+        {
+          "id": "entrypoint-utility",
+          "title": "Utility container",
+          "description": "Make curl the executable — docker run myimage <url>",
+          "code": "ENTRYPOINT [\"curl\"]\nCMD [\"--help\"]\n# docker run myimage https://example.com"
+        },
+        {
+          "id": "entrypoint-override",
+          "title": "Override at runtime",
+          "description": "Use --entrypoint to bypass and get a shell",
+          "code": "# docker run --entrypoint /bin/bash myimage"
+        }
+      ],
+      "relatedInstructions": ["CMD", "RUN", "USER", "SHELL"],
+      "tags": ["entrypoint", "executable", "PID1", "command", "startup"],
+      "category": "execution"
+    },
+    {
+      "id": "user",
+      "name": "USER",
+      "summary": "Sets the user for subsequent instructions and container runtime",
+      "description": "Sets the user (and optionally group) for all subsequent RUN, CMD, and ENTRYPOINT instructions, and for the container process when it runs. Critical security best practice — avoid running containers as root. The user must exist in /etc/passwd or be created with RUN before USER is called.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "USER <user>[:<group>]",
+        "USER <UID>[:<GID>]"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "--user / -u"
+      },
+      "parameters": [
+        {
+          "name": "user",
+          "type": "string",
+          "required": true,
+          "default": "root",
+          "allowedValues": null,
+          "description": "Username (must exist in /etc/passwd) or numeric UID. Numeric IDs are more portable"
+        },
+        {
+          "name": ":group",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "allowedValues": null,
+          "description": "Optional group name or numeric GID"
+        }
+      ],
+      "examples": [
+        {
+          "id": "user-nobody",
+          "title": "Switch to existing user",
+          "description": "Use the built-in 'nobody' user",
+          "code": "USER nobody"
+        },
+        {
+          "id": "user-group",
+          "title": "User with group",
+          "description": "Specify both user and group",
+          "code": "USER www-data:www-data"
+        },
+        {
+          "id": "user-numeric",
+          "title": "Numeric UID:GID",
+          "description": "Use numeric IDs — more portable, no need to create user",
+          "code": "USER 1000:1000"
+        },
+        {
+          "id": "user-full-pattern",
+          "title": "Full pattern (create then switch)",
+          "description": "Create a system user, set permissions, then switch to it",
+          "code": "RUN groupadd -r appgroup --gid=999 \\\n    && useradd -r -g appgroup --uid=999 --no-create-home appuser\nRUN chown -R appuser:appgroup /app\nUSER appuser"
+        },
+        {
+          "id": "user-node",
+          "title": "Node.js built-in user",
+          "description": "Node.js images come with a 'node' user — use it",
+          "code": "FROM node:20-alpine\nUSER node\nWORKDIR /home/node/app"
+        },
+        {
+          "id": "user-alpine",
+          "title": "Alpine Linux adduser",
+          "description": "Alpine uses addgroup/adduser instead of groupadd/useradd",
+          "code": "RUN addgroup -S appgroup && adduser -S -G appgroup appuser\nUSER appuser"
+        }
+      ],
+      "relatedInstructions": ["RUN", "WORKDIR", "COPY"],
+      "tags": ["security", "user", "permissions", "non-root", "UID", "GID"],
+      "category": "security"
+    },
+    {
+      "id": "volume",
+      "name": "VOLUME",
+      "summary": "Declares a mount point for external volumes",
+      "description": "Creates a mount point at the specified path and marks it as a volume. If no volume is explicitly mounted at runtime, Docker creates an anonymous volume. Data written to this path persists beyond the container's lifecycle. Important: changes to a VOLUME path in subsequent RUN instructions are discarded.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "VOLUME [\"/path/to/dir\"]",
+        "VOLUME /path/to/dir [/path2 ...]"
+      ],
+      "layer": {
+        "createsLayer": true,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "-v / --volume / --mount"
+      },
+      "parameters": [
+        {
+          "name": "path",
+          "type": "string | string[]",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Absolute path(s) inside the container to declare as volume mount points. JSON array form required for paths with spaces"
+        }
+      ],
+      "gotchas": [
+        "Data written to a VOLUME path after the VOLUME instruction (in RUN) is discarded",
+        "Anonymous volumes are created if no -v is specified at runtime",
+        "Volume data is never part of image layers — data lives in Docker's volumes directory",
+        "Cannot mount volumes from the build context during build (use COPY instead)"
+      ],
+      "examples": [
+        {
+          "id": "volume-single",
+          "title": "Single volume",
+          "description": "Declare /data as a persistent volume mount point",
+          "code": "VOLUME [\"/data\"]"
+        },
+        {
+          "id": "volume-multiple",
+          "title": "Multiple volumes",
+          "description": "Declare multiple paths as volume mount points",
+          "code": "VOLUME [\"/var/log\", \"/var/data\"]"
+        },
+        {
+          "id": "volume-shell-form",
+          "title": "Shell form",
+          "description": "Equivalent shell form syntax",
+          "code": "VOLUME /var/lib/mysql"
+        },
+        {
+          "id": "volume-common",
+          "title": "Common volume patterns",
+          "description": "Typical volumes for web apps and databases",
+          "code": "VOLUME [\"/app/uploads\"]        # User-uploaded files\nVOLUME [\"/var/log/nginx\"]      # Log files\nVOLUME [\"/var/lib/postgresql\"] # Database data"
+        },
+        {
+          "id": "volume-runtime",
+          "title": "Mount at runtime",
+          "description": "Override volume location at runtime",
+          "code": "# Named volume:\n# docker run -v mydata:/data myapp\n\n# Host bind mount:\n# docker run -v /host/path:/data myapp\n\n# Anonymous (Docker manages it):\n# docker run myapp"
+        }
+      ],
+      "relatedInstructions": ["WORKDIR", "USER", "RUN"],
+      "tags": ["volume", "persistence", "data", "storage", "mount"],
+      "category": "storage"
+    },
+    {
+      "id": "stopsignal",
+      "name": "STOPSIGNAL",
+      "summary": "Sets the signal sent to stop the container",
+      "description": "Sets the system call signal that Docker sends to the container's main process to stop it gracefully. The signal can be a POSIX signal name (e.g., SIGTERM) or its numeric equivalent. Defaults to SIGTERM. Docker waits for a grace period (default 10s), then sends SIGKILL.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "STOPSIGNAL <signal>"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "--stop-signal"
+      },
+      "parameters": [
+        {
+          "name": "signal",
+          "type": "string | number",
+          "required": true,
+          "default": "SIGTERM",
+          "allowedValues": null,
+          "description": "Signal name (e.g., SIGTERM, SIGKILL, SIGINT, SIGHUP, SIGQUIT) or its numeric equivalent (15, 9, 2, 1, 3)"
+        }
+      ],
+      "commonSignals": [
+        { "name": "SIGTERM", "number": 15, "description": "Default graceful shutdown signal. Most apps should handle this" },
+        { "name": "SIGKILL", "number": 9, "description": "Force kill — cannot be caught or ignored. Used as last resort" },
+        { "name": "SIGINT", "number": 2, "description": "Interrupt (Ctrl+C). Some apps (e.g., gunicorn) prefer this" },
+        { "name": "SIGHUP", "number": 1, "description": "Hangup — often used to reload configuration" },
+        { "name": "SIGQUIT", "number": 3, "description": "Quit with core dump. Nginx uses this for graceful shutdown" }
+      ],
+      "examples": [
+        {
+          "id": "stopsignal-default",
+          "title": "Default SIGTERM",
+          "description": "Explicitly set the default signal",
+          "code": "STOPSIGNAL SIGTERM"
+        },
+        {
+          "id": "stopsignal-numeric",
+          "title": "Numeric form",
+          "description": "Use signal number instead of name",
+          "code": "STOPSIGNAL 15"
+        },
+        {
+          "id": "stopsignal-sigint",
+          "title": "SIGINT for Gunicorn",
+          "description": "Gunicorn gracefully shuts down on SIGINT",
+          "code": "STOPSIGNAL SIGINT"
+        },
+        {
+          "id": "stopsignal-nginx",
+          "title": "SIGQUIT for Nginx",
+          "description": "Nginx performs graceful shutdown on SIGQUIT",
+          "code": "STOPSIGNAL SIGQUIT"
+        },
+        {
+          "id": "stopsignal-override",
+          "title": "Override at runtime",
+          "description": "Override the stop signal when running a container",
+          "code": "# docker run --stop-signal=SIGINT myapp\n# docker stop --time=30 myapp   # 30s grace period"
+        }
+      ],
+      "relatedInstructions": ["CMD", "ENTRYPOINT", "HEALTHCHECK"],
+      "tags": ["signal", "stop", "graceful", "shutdown", "SIGTERM"],
+      "category": "runtime"
+    },
+    {
+      "id": "healthcheck",
+      "name": "HEALTHCHECK",
+      "summary": "Defines a command to test container health",
+      "description": "Configures a command that Docker runs periodically to check if the container is still healthy. Based on the results, Docker sets the container status to 'starting', 'healthy', or 'unhealthy'. Visible in 'docker ps' and 'docker inspect'. Use HEALTHCHECK NONE to disable an inherited check.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "HEALTHCHECK [OPTIONS] CMD <command>",
+        "HEALTHCHECK NONE"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": true,
+        "runtimeFlag": "--health-cmd, --health-interval, --health-timeout, --health-retries, --no-healthcheck"
+      },
+      "exitCodes": [
+        { "code": 0, "status": "healthy", "description": "Container is working correctly" },
+        { "code": 1, "status": "unhealthy", "description": "Container is not working correctly" },
+        { "code": 2, "status": "reserved", "description": "Reserved — do not use" }
+      ],
+      "parameters": [
+        {
+          "name": "--interval",
+          "type": "duration",
+          "required": false,
+          "default": "30s",
+          "allowedValues": null,
+          "description": "Time between health checks. Format: 30s, 1m, 5m. Starts after container launches"
+        },
+        {
+          "name": "--timeout",
+          "type": "duration",
+          "required": false,
+          "default": "30s",
+          "allowedValues": null,
+          "description": "Maximum time a single health check run can take before being considered failed"
+        },
+        {
+          "name": "--start-period",
+          "type": "duration",
+          "required": false,
+          "default": "0s",
+          "allowedValues": null,
+          "description": "Initialization time before failures count toward the retry threshold. Failures during start-period are not counted"
+        },
+        {
+          "name": "--start-interval",
+          "type": "duration",
+          "required": false,
+          "default": "5s",
+          "allowedValues": null,
+          "description": "Health check interval during the start-period (Docker 25+)"
+        },
+        {
+          "name": "--retries",
+          "type": "number",
+          "required": false,
+          "default": 3,
+          "allowedValues": null,
+          "description": "Number of consecutive failures required before marking the container as 'unhealthy'"
+        }
+      ],
+      "examples": [
+        {
+          "id": "healthcheck-http",
+          "title": "HTTP endpoint check",
+          "description": "Check a health endpoint with curl",
+          "code": "HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \\\n    CMD curl -f http://localhost:8080/health || exit 1"
+        },
+        {
+          "id": "healthcheck-wget",
+          "title": "Using wget (Alpine)",
+          "description": "wget is available on Alpine when curl is not installed",
+          "code": "HEALTHCHECK --interval=30s --timeout=5s --retries=3 \\\n    CMD wget -qO- http://localhost/ping || exit 1"
+        },
+        {
+          "id": "healthcheck-tcp",
+          "title": "TCP port check",
+          "description": "Check that a port is accepting connections",
+          "code": "HEALTHCHECK --interval=10s --timeout=5s \\\n    CMD nc -z localhost 5432 || exit 1"
+        },
+        {
+          "id": "healthcheck-postgres",
+          "title": "PostgreSQL readiness",
+          "description": "Use pg_isready to check database availability",
+          "code": "HEALTHCHECK --interval=10s --timeout=5s --retries=5 \\\n    CMD pg_isready -U postgres || exit 1"
+        },
+        {
+          "id": "healthcheck-redis",
+          "title": "Redis PING check",
+          "description": "Redis responds to PING with PONG when healthy",
+          "code": "HEALTHCHECK --interval=15s --timeout=5s \\\n    CMD redis-cli ping | grep PONG || exit 1"
+        },
+        {
+          "id": "healthcheck-script",
+          "title": "Custom health script",
+          "description": "Delegate to a more complex health check script",
+          "code": "HEALTHCHECK --interval=60s --timeout=10s --retries=5 \\\n    CMD [\"/usr/local/bin/healthcheck.sh\"]"
+        },
+        {
+          "id": "healthcheck-none",
+          "title": "Disable inherited healthcheck",
+          "description": "Override a HEALTHCHECK inherited from a base image",
+          "code": "HEALTHCHECK NONE"
+        }
+      ],
+      "relatedInstructions": ["CMD", "ENTRYPOINT", "EXPOSE"],
+      "tags": ["health", "monitoring", "check", "status", "liveness", "readiness"],
+      "category": "runtime"
+    },
+    {
+      "id": "shell",
+      "name": "SHELL",
+      "summary": "Overrides the default shell for shell-form instructions",
+      "description": "Overrides the default shell used for the shell form of RUN, CMD, and ENTRYPOINT instructions. Linux default is [\"/bin/sh\", \"-c\"]. Windows default is [\"cmd\", \"/S\", \"/C\"]. Useful for switching to bash (for bash-specific features), PowerShell on Windows, or enabling pipefail mode.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "SHELL [\"executable\", \"parameters\"]"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "parameters": [
+        {
+          "name": "executable",
+          "type": "string",
+          "required": true,
+          "default": "/bin/sh (Linux) / cmd (Windows)",
+          "allowedValues": null,
+          "description": "Path to the shell executable"
+        },
+        {
+          "name": "parameters",
+          "type": "string[]",
+          "required": true,
+          "default": "[\"-c\"] (Linux) / [\"/S\", \"/C\"] (Windows)",
+          "allowedValues": null,
+          "description": "Arguments passed to the shell. Passed before any RUN/CMD/ENTRYPOINT command string"
+        }
+      ],
+      "examples": [
+        {
+          "id": "shell-bash",
+          "title": "Switch to bash",
+          "description": "Enable bash-specific features like [[ ]] and arrays",
+          "code": "SHELL [\"/bin/bash\", \"-c\"]\nRUN echo \"Using bash: $BASH_VERSION\""
+        },
+        {
+          "id": "shell-pipefail",
+          "title": "Bash with pipefail",
+          "description": "Fail the build if any command in a pipeline fails",
+          "code": "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]\nRUN curl https://example.com | grep \"hello\""
+        },
+        {
+          "id": "shell-powershell",
+          "title": "PowerShell on Windows",
+          "description": "Switch to PowerShell for Windows container builds",
+          "code": "SHELL [\"powershell\", \"-Command\", \"$ErrorActionPreference = 'Stop';\"]\nRUN Write-Host \"Hello from PowerShell\""
+        },
+        {
+          "id": "shell-pwsh",
+          "title": "PowerShell Core (cross-platform)",
+          "description": "Use modern PowerShell Core",
+          "code": "SHELL [\"pwsh\", \"-Command\"]"
+        }
+      ],
+      "relatedInstructions": ["RUN", "CMD", "ENTRYPOINT"],
+      "tags": ["shell", "bash", "powershell", "windows", "pipefail"],
+      "category": "execution"
+    },
+    {
+      "id": "onbuild",
+      "name": "ONBUILD",
+      "summary": "Adds deferred trigger instructions for child images",
+      "description": "Adds a trigger instruction that executes when the image is used as a base image in another Dockerfile's FROM instruction. ONBUILD instructions are invisible until a downstream Dockerfile inherits from this image. Useful for building reusable base images that enforce a standard build pipeline.",
+      "deprecated": false,
+      "mustBeFirst": false,
+      "syntax": [
+        "ONBUILD <INSTRUCTION>"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "restrictions": [
+        "Cannot use ONBUILD FROM",
+        "Cannot use ONBUILD MAINTAINER",
+        "Cannot chain ONBUILD ONBUILD",
+        "Triggers are not inherited by grandchild images"
+      ],
+      "parameters": [
+        {
+          "name": "INSTRUCTION",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": ["RUN", "COPY", "ADD", "ENV", "WORKDIR", "USER", "EXPOSE"],
+          "description": "Any valid Dockerfile instruction except FROM, MAINTAINER, and ONBUILD itself"
+        }
+      ],
+      "examples": [
+        {
+          "id": "onbuild-node-base",
+          "title": "Node.js base image",
+          "description": "Any child image FROM this will auto-install dependencies",
+          "code": "FROM node:20-alpine\nWORKDIR /app\nONBUILD COPY package*.json ./\nONBUILD RUN npm ci\nONBUILD COPY . ."
+        },
+        {
+          "id": "onbuild-python-base",
+          "title": "Python base image",
+          "description": "Child images automatically install requirements",
+          "code": "FROM python:3.12-slim\nWORKDIR /app\nONBUILD COPY requirements.txt ./\nONBUILD RUN pip install --no-cache-dir -r requirements.txt\nONBUILD COPY . .\nCMD [\"python\", \"app.py\"]"
+        },
+        {
+          "id": "onbuild-child-usage",
+          "title": "Child image using ONBUILD parent",
+          "description": "Minimal child Dockerfile — ONBUILD triggers fire automatically",
+          "code": "# Child Dockerfile:\nFROM my-python-base:latest\n# ONBUILD instructions execute here automatically:\n# - COPY requirements.txt ./\n# - RUN pip install...\n# - COPY . ."
+        },
+        {
+          "id": "onbuild-inspect",
+          "title": "Inspect ONBUILD triggers",
+          "description": "View all ONBUILD triggers on an image",
+          "code": "# docker inspect --format='{{.Config.OnBuild}}' myimage"
+        }
+      ],
+      "relatedInstructions": ["FROM", "COPY", "RUN"],
+      "tags": ["trigger", "inheritance", "base-image", "downstream", "pipeline"],
+      "category": "advanced"
+    },
+    {
+      "id": "maintainer",
+      "name": "MAINTAINER",
+      "summary": "Sets the author of the image (deprecated)",
+      "description": "Sets the author/maintainer field of the generated image. This instruction is DEPRECATED and has been superseded by LABEL. Use LABEL with 'maintainer' or 'org.opencontainers.image.authors' key instead. Will likely be removed in a future Dockerfile syntax version.",
+      "deprecated": true,
+      "deprecatedSince": "Docker 1.13",
+      "replacedBy": "LABEL maintainer=\"name\" or LABEL org.opencontainers.image.authors=\"name\"",
+      "mustBeFirst": false,
+      "syntax": [
+        "MAINTAINER <name>"
+      ],
+      "layer": {
+        "createsLayer": false,
+        "persistsInImage": true,
+        "overridableAtRuntime": false,
+        "runtimeFlag": null
+      },
+      "parameters": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "allowedValues": null,
+          "description": "Author name and optionally email (e.g., 'Alice <alice@example.com>')"
+        }
+      ],
+      "examples": [
+        {
+          "id": "maintainer-deprecated",
+          "title": "Deprecated usage",
+          "description": "Old syntax — do not use in new Dockerfiles",
+          "code": "# DEPRECATED — avoid\nMAINTAINER Alice <alice@example.com>"
+        },
+        {
+          "id": "maintainer-modern",
+          "title": "Modern equivalent",
+          "description": "Use LABEL instead",
+          "code": "# Recommended replacement:\nLABEL maintainer=\"Alice <alice@example.com>\"\nLABEL org.opencontainers.image.authors=\"Alice <alice@example.com>\""
+        }
+      ],
+      "relatedInstructions": ["LABEL"],
+      "tags": ["deprecated", "author", "maintainer", "metadata"],
+      "category": "metadata"
+    }
+  ],
+  "buildkitDirectives": {
+    "description": "Special comment-based directives processed by BuildKit before parsing the Dockerfile",
+    "directives": [
+      {
+        "name": "syntax",
+        "syntax": "# syntax=docker/dockerfile:<version>",
+        "description": "Pins the Dockerfile frontend version. Enables new features in newer syntax versions",
+        "examples": [
+          "# syntax=docker/dockerfile:1",
+          "# syntax=docker/dockerfile:1.6"
+        ]
+      },
+      {
+        "name": "escape",
+        "syntax": "# escape=<character>",
+        "description": "Sets the escape character used in the Dockerfile. Default is backslash (\\). Useful on Windows where backslash is a path separator",
+        "examples": [
+          "# escape=\\",
+          "# escape=`"
+        ]
+      }
+    ]
+  },
+  "categories": [
+    { "id": "base", "label": "Base & Stage", "color": "#6366f1", "description": "Instructions that define the build's foundation and stage structure" },
+    { "id": "variable", "label": "Variables", "color": "#8b5cf6", "description": "Build-time and runtime variable declarations" },
+    { "id": "execution", "label": "Execution", "color": "#ec4899", "description": "Instructions that run commands or define the startup process" },
+    { "id": "filesystem", "label": "Filesystem", "color": "#f59e0b", "description": "Instructions that manipulate files and directories" },
+    { "id": "metadata", "label": "Metadata", "color": "#10b981", "description": "Instructions that add non-layer metadata to the image" },
+    { "id": "network", "label": "Network", "color": "#3b82f6", "description": "Instructions related to container networking" },
+    { "id": "storage", "label": "Storage", "color": "#14b8a6", "description": "Instructions related to persistent data volumes" },
+    { "id": "security", "label": "Security", "color": "#ef4444", "description": "Instructions related to access control and security" },
+    { "id": "runtime", "label": "Runtime", "color": "#f97316", "description": "Instructions that affect container runtime behavior" },
+    { "id": "advanced", "label": "Advanced", "color": "#64748b", "description": "Advanced instructions for base image builders" }
+  ],
+  "quickReferenceTable": [
+    { "instruction": "FROM",        "createsLayer": false, "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": false },
+    { "instruction": "ARG",         "createsLayer": false, "persistsInImage": false, "runtimeOverride": true,  "runtimeFlag": "--build-arg",               "deprecated": false },
+    { "instruction": "ENV",         "createsLayer": true,  "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "-e / --env",                "deprecated": false },
+    { "instruction": "LABEL",       "createsLayer": false, "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": false },
+    { "instruction": "RUN",         "createsLayer": true,  "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": false },
+    { "instruction": "COPY",        "createsLayer": true,  "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": false },
+    { "instruction": "ADD",         "createsLayer": true,  "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": false },
+    { "instruction": "WORKDIR",     "createsLayer": true,  "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "-w / --workdir",            "deprecated": false },
+    { "instruction": "EXPOSE",      "createsLayer": false, "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "-p / --publish",            "deprecated": false },
+    { "instruction": "CMD",         "createsLayer": false, "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "docker run <image> <cmd>",  "deprecated": false },
+    { "instruction": "ENTRYPOINT",  "createsLayer": false, "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "--entrypoint",              "deprecated": false },
+    { "instruction": "USER",        "createsLayer": false, "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "--user / -u",               "deprecated": false },
+    { "instruction": "VOLUME",      "createsLayer": true,  "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "-v / --volume",             "deprecated": false },
+    { "instruction": "STOPSIGNAL",  "createsLayer": false, "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "--stop-signal",             "deprecated": false },
+    { "instruction": "HEALTHCHECK", "createsLayer": false, "persistsInImage": true,  "runtimeOverride": true,  "runtimeFlag": "--health-cmd",              "deprecated": false },
+    { "instruction": "SHELL",       "createsLayer": false, "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": false },
+    { "instruction": "ONBUILD",     "createsLayer": false, "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": false },
+    { "instruction": "MAINTAINER",  "createsLayer": false, "persistsInImage": true,  "runtimeOverride": false, "runtimeFlag": null,                        "deprecated": true  }
+  ]
+}
